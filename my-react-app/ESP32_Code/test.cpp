@@ -6,18 +6,18 @@
 #include <HTTPClient.h>
 #include <WebServer.h>
 
-// #define SSID               "WLAN H"
-// #define PASSWORD           "PtTw4574yXwQ"
-#define SSID               "Flunkylan"
-#define PASSWORD           "762918946648021891017"
+// WiFi Credentials - Configure these from your .env file
+// See /.env.example for setup instructions
+#define SSID               "YOUR_WIFI_SSID"
+#define PASSWORD           "YOUR_WIFI_PASSWORD"
 
-// Supabase credentials
-#define supabaseUrl       "https://nibqdfthhtldbzobbios.supabase.co/rest/v1/measurements"
-#define supabaseKey       "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5pYnFkZnRoaHRsZGJ6b2JiaW9zIiwicm9sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjAzMjU3MzQsImV4cCI6MjA3NTkwMTczNH0.WEfF6RHuDEgu0E3G386ienceBbnSGty4DNyuu8A8kH4"
-#define tableName         "measurments"
+// Supabase credentials - Get these from your .env file
+#define supabaseUrl       "YOUR_SUPABASE_URL/rest/v1/measurements"
+#define supabaseKey       "YOUR_SUPABASE_ANON_KEY"
+#define tableName         "measurements"
 
-// Replace with your actual plant 1 UUID from Supabase
-#define PLANT_1_UUID "50a8567c-ca4a-4447-81ca-877c1a4635f3"
+// Replace with your actual plant UUID from Supabase (see .env file)
+#define PLANT_1_UUID "YOUR_PLANT_UUID"
 
 #define DHTPIN 27
 #define DHTTYPE DHT21

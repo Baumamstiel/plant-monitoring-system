@@ -114,7 +114,8 @@ export default function App() {
           style={{marginTop: 24, padding: '12px 24px', fontSize: 16, background: '#1976d2', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer'}}
           onClick={async () => {
             try {
-              const esp32Url = 'http://<ESP32_IP_ADDRESS>/calibrate'; // <-- Replace with your ESP32's IP
+              const esp32Ip = import.meta.env.VITE_ESP32_IP || '192.168.1.100';
+              const esp32Url = `http://${esp32Ip}/calibrate`;
               const resp = await fetch(esp32Url, { method: 'POST' });
               if (resp.ok) {
                 alert('Calibration started! Follow instructions on the ESP32 serial monitor.');

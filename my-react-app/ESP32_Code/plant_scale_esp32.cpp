@@ -14,15 +14,16 @@ Supabase db;
 DHT dht(DHTPIN, DHTTYPE);
 HX711 scale;
 
-const char *ssid = "Flunkylan";
-const char *psswd = "762918946648021891017";
+// WiFi Credentials - Configure these from your .env file
+const char *ssid = "YOUR_WIFI_SSID";
+const char *psswd = "YOUR_WIFI_PASSWORD";
 
 // Use a string literal for ID, not a char
 const char* ID = "1";
 
-// Supabase REST endpoint and key (replace with your project values)
-const char* SUPABASE_URL = "https://nibqdfthhtldbzobbios.supabase.co/rest/v1/measurements";
-const char* SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5pYnFkZnRoaHRsZGJ6b2JiaW9zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjAzMjU3MzQsImV4cCI6MjA3NTkwMTczNH0.WEfF6RHuDEgu0E3G386ienceBbnSGty4DNyuu8A8kH4";
+// Supabase REST endpoint and key (replace with your project values from .env)
+const char* SUPABASE_URL = "YOUR_SUPABASE_URL/rest/v1/measurements";
+const char* SUPABASE_KEY = "YOUR_SUPABASE_ANON_KEY";
 
 void sendToSupabase(const char* scale_id, float humidity, float temperature, int soil, float weight) {
   WiFiClientSecure client;
@@ -68,7 +69,8 @@ void setup() {
   
   Serial.begin(115200);
   Serial.println("Initializing sensors...");
-  db.begin("https://nibqdfthhtldbzobbios.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5pYnFkZnRoaHRsZGJ6b2JiaW9zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjAzMjU3MzQsImV4cCI6MjA3NTkwMTczNH0.WEfF6RHuDEgu0E3G386ienceBbnSGty4DNyuu8A8kH4");
+  // Configure Supabase URL and Key from your .env file
+  db.begin("YOUR_SUPABASE_URL", "YOUR_SUPABASE_ANON_KEY");
 
   dht.begin();
   scale.begin(HX711_DATA, HX711_CLOCK, true);
