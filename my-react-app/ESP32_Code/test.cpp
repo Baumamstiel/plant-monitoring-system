@@ -28,46 +28,106 @@
 DHT dht(DHTPIN, DHTTYPE);
 HX711 scale;
 WebServer server(80);
-volatile bool calibrateRequested = false;
 
 unsigned long lastSendTime = 0;
 const unsigned long sendInterval = 2000UL; // 10 minutes in ms
 
-void handleCalibrate() {
-  calibrateRequested = true;
-  server.send(200, "text/plain", "Calibration started");
-}
+// Calibration state management
+enum CalibrationState {
+  IDLE,
+  WAITING_FOR_TARE,
+  TARED,
+  WAITING_FOR_WEIGHT,
+  COMPLETED
+};
 
-void calibrateScale() {
-  Serial.println("Calibration requested via web!");
-  Serial.println("Remove all weight from the scale and press ENTER in Serial Monitor...");
-  while (Serial.available()) Serial.read();
-  while (!Serial.available()) delay(10);
-  while (Serial.available()) Serial.read();
-  scale.tare();
-  Serial.println("Scale tared.");
+CalibrationState calibrationState = IDLE;
+float calibrationFactor = -35.194057; // Current factor
+long calibrationOffset = -93581;      // Current offset
 
-  Serial.println("Place a known weight on the scale and enter its value in grams, then press ENTER:");
-  String input = "";
-  while (input.length() == 0) {
-    if (Serial.available()) {
-      input = Serial.readStringUntil('\n');
-      input.trim();
-    }
-    delay(10);
-  }
-  float knownWeight = input.toFloat();
-  if (knownWeight <= 0) {
-    Serial.println("Invalid weight entered. Calibration aborted.");
+// Get current weight reading (raw)
+void handleGetWeight() {
+  if (!scale.is_ready()) {
+    server.send(503, "application/json", "{\"error\":\"Scale not ready\"}");
     return;
   }
-  long reading = scale.get_value(10);
-  float newScale = (float)reading / knownWeight;
-  scale.set_scale(newScale);
+  
+  float weight = scale.get_units(5);
+  long rawValue = scale.get_value(5);
+  
+  StaticJsonDocument<128> doc;
+  doc["weight"] = weight;
+  doc["raw"] = rawValue;
+  doc["state"] = calibrationState;
+  
+  String response;
+  serializeJson(doc, response);
+  server.send(200, "application/json", response);
+}
 
-  Serial.print("Calibration complete. New scale factor: ");
-  Serial.println(newScale, 6);
-  Serial.println("Update your code with this value for best results.");
+// Start calibration - Step 1: Tare
+void handleCalibrationStart() {
+  calibrationState = WAITING_FOR_TARE;
+  server.send(200, "application/json", "{\"status\":\"ready_for_tare\",\"message\":\"Remove all weight and confirm\"}");
+}
+
+// Step 2: Confirm tare
+void handleCalibrationTare() {
+  if (calibrationState != WAITING_FOR_TARE) {
+    server.send(400, "application/json", "{\"error\":\"Calibration not started\"}");
+    return;
+  }
+  
+  scale.tare();
+  calibrationState = TARED;
+  server.send(200, "application/json", "{\"status\":\"tared\",\"message\":\"Place known weight\"}");
+}
+
+// Step 3: Set known weight and calculate
+void handleCalibrationSetWeight() {
+  if (calibrationState != TARED) {
+    server.send(400, "application/json", "{\"error\":\"Must tare first\"}");
+    return;
+  }
+  
+  if (!server.hasArg("weight")) {
+    server.send(400, "application/json", "{\"error\":\"Missing weight parameter\"}");
+    return;
+  }
+  
+  float knownWeight = server.arg("weight").toFloat();
+  if (knownWeight <= 0) {
+    server.send(400, "application/json", "{\"error\":\"Invalid weight value\"}");
+    return;
+  }
+  
+  long reading = scale.get_value(10);
+  float newFactor = (float)reading / knownWeight;
+  scale.set_scale(newFactor);
+  
+  calibrationFactor = newFactor;
+  calibrationState = COMPLETED;
+  
+  StaticJsonDocument<128> doc;
+  doc["status"] = "completed";
+  doc["scale_factor"] = newFactor;
+  doc["message"] = "Calibration complete! Update your code with this value.";
+  
+  String response;
+  serializeJson(doc, response);
+  server.send(200, "application/json", response);
+}
+
+// Get calibration status
+void handleCalibrationStatus() {
+  StaticJsonDocument<128> doc;
+  doc["state"] = calibrationState;
+  doc["current_factor"] = calibrationFactor;
+  doc["current_offset"] = calibrationOffset;
+  
+  String response;
+  serializeJson(doc, response);
+  server.send(200, "application/json", response);
 }
 
 void setup()
@@ -87,23 +147,27 @@ void setup()
   dht.begin();
   scale.begin(HX711_DATA, HX711_CLOCK, true);
   // Calibration values (adjust as needed)
-  scale.set_scale(-35.194057);
-  scale.set_offset(-93581);
+  scale.set_scale(calibrationFactor);
+  scale.set_offset(calibrationOffset);
   scale.set_gain(32);
   scale.tare();
 
-  // --- Web server for calibration ---
-  server.on("/calibrate", HTTP_POST, handleCalibrate);
+  // --- Web server endpoints ---
+  server.on("/calibrate/start", HTTP_POST, handleCalibrationStart);
+  server.on("/calibrate/tare", HTTP_POST, handleCalibrationTare);
+  server.on("/calibrate/set-weight", HTTP_POST, handleCalibrationSetWeight);
+  server.on("/calibrate/status", HTTP_GET, handleCalibrationStatus);
+  server.on("/weight", HTTP_GET, handleGetWeight);
+  
   server.begin();
+  
+  Serial.print("ESP32 IP: ");
+  Serial.println(WiFi.localIP());
 }
 
 void loop()
 {
   server.handleClient();
-  if (calibrateRequested) {
-    calibrateRequested = false;
-    calibrateScale();
-  }
 
   unsigned long now = millis();
   if (now - lastSendTime > sendInterval) {

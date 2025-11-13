@@ -7,6 +7,7 @@ import MeasurementTable from './components/MeasurementTable';
 import SensorConfig from './components/SensorConfig';
 import PumpControl from './components/PumpControl';
 import AddPlant from './components/AddPlant';
+import ScaleCalibration from './components/ScaleCalibration';
 
 export default function App() {
   const [plantId, setPlantId] = useState('');
@@ -110,25 +111,7 @@ export default function App() {
       </div>
         <SensorConfig plantId={plantId} />
         <PumpControl plantId={plantId} />
-        <button
-          style={{marginTop: 24, padding: '12px 24px', fontSize: 16, background: '#1976d2', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer'}}
-          onClick={async () => {
-            try {
-              const esp32Ip = import.meta.env.VITE_ESP32_IP || '192.168.1.100';
-              const esp32Url = `http://${esp32Ip}/calibrate`;
-              const resp = await fetch(esp32Url, { method: 'POST' });
-              if (resp.ok) {
-                alert('Calibration started! Follow instructions on the ESP32 serial monitor.');
-              } else {
-                alert('Failed to start calibration. ESP32 not reachable or error occurred.');
-              }
-            } catch (e) {
-              alert('Failed to connect to ESP32 for calibration.');
-            }
-          }}
-        >
-          Calibrate Scale
-        </button>
+        <ScaleCalibration />
       </div>
     </Auth>
   );
